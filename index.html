@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>생각모아</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{
+  --bg:#123a2a; --bg2:#0f3023; --gold:#f6c945; --red:#c0272d; --red2:#a51f25;
+  --cream:#fffaf0; --ink:#2a2a2a; --sub:#6b6b6b; --white:#ffffff; --line:#e7dcc3;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background-color:var(--bg);
+  background-image:radial-gradient(rgba(255,255,255,.10) 1.2px, transparent 1.4px);
+  background-size:56px 56px;
+  color:var(--white);
+  font-family:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;
+  overflow-x:hidden;
+}
+button{font:inherit;cursor:pointer}
+.hidden{display:none !important}
+
+/* ---------- 설정 화면 ---------- */
+#setup{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px 16px}
+.card{
+  width:100%;max-width:800px;background:var(--cream);color:var(--ink);
+  border:3px solid var(--gold);border-radius:22px;padding:36px 36px 30px;
+  box-shadow:0 10px 40px rgba(0,0,0,.35);
+}
+.card .brand{color:#c99a1c;font-weight:700;font-size:20px}
+.card .brand span{color:var(--sub);font-weight:400}
+.card h1{font-family:"Jua",sans-serif;font-weight:400;color:var(--red);font-size:40px;margin:14px 0 22px}
+.card label{display:block;font-weight:700;font-size:18px;margin-bottom:12px}
+.card textarea{
+  width:100%;min-height:230px;resize:vertical;border:1px solid var(--line);border-radius:12px;
+  padding:16px 18px;font:inherit;font-size:18px;line-height:1.9;background:#fff;color:var(--ink);
+}
+.card textarea:focus{outline:2px solid var(--gold);border-color:var(--gold)}
+.card .hint{color:var(--sub);font-size:16px;margin:16px 0 26px}
+.btn-main{
+  width:100%;border:0;border-radius:12px;background:var(--red);color:#fff;
+  font-weight:700;font-size:20px;padding:17px;
+}
+.btn-main:hover{background:var(--red2)}
+.btn-main:disabled{opacity:.5;cursor:default}
+.card .foot{color:var(--sub);font-size:15px;line-height:1.7;margin:24px 0 0}
+.card .resume{margin-top:12px;background:none;border:1px dashed #c99a1c;color:#8a6a10;border-radius:10px;width:100%;padding:11px;font-weight:700}
+
+/* ---------- 발표 화면 ---------- */
+#present{height:100vh;display:flex;flex-direction:column}
+.topbar{
+  display:flex;align-items:center;gap:10px;padding:12px 20px;background:var(--bg2);
+  flex-wrap:wrap;flex-shrink:0;
+}
+.topbar .logo{color:var(--gold);font-weight:900;font-size:21px}
+.topbar .count{font-weight:900;font-size:20px;margin-right:6px}
+.topbar .spacer{flex:1}
+.tb{
+  background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.35);border-radius:9px;
+  padding:9px 15px;font-weight:700;font-size:17px;white-space:nowrap;
+}
+.tb:hover{background:rgba(255,255,255,.08)}
+.tb.on{background:var(--cream);color:var(--bg);border-color:var(--cream)}
+.tb.red{background:var(--red);border-color:var(--red)}
+.tb.red:hover{background:var(--red2)}
+.tb:disabled{opacity:.35;cursor:default;background:transparent}
+.stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;padding:18px 24px 10px;position:relative}
+.qtitle{
+  font-family:"Jua",sans-serif;font-weight:400;text-align:center;line-height:1.25;margin:0;
+  font-size:clamp(32px,6.2vw,104px);max-width:1500px;word-break:keep-all;
+}
+.qtitle.small{font-size:clamp(24px,3.4vw,56px)}
+.qtitle .qn{color:var(--gold)}
+.hl{color:var(--gold);background:linear-gradient(transparent 58%, var(--red) 58%);padding:0 .04em}
+.qrwrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;width:100%;padding:16px 0 6px}
+.qrbox{background:#fff;border:6px solid var(--gold);border-radius:18px;padding:16px;height:100%;max-height:640px;aspect-ratio:1/1}
+.qrbox #qr, .qrbox #qr canvas, .qrbox #qr img{width:100% !important;height:100% !important;display:block}
+.anscount{font-size:24px;font-weight:700;flex-shrink:0}
+.anscount b{color:var(--gold);font-size:34px}
+.status{position:absolute;left:24px;bottom:12px;font-size:14px;opacity:.85}
+.status::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#e0a800;margin-right:6px;vertical-align:1px}
+.status.ok::before{background:#4ade80}
+.status.bad::before{background:#f87171}
+
+/* 워드클라우드 */
+#cloud{flex:1;min-height:0;width:100%;position:relative;margin-top:10px}
+#cloud .w{
+  position:absolute;white-space:nowrap;font-family:"Jua",sans-serif;line-height:1;
+  transition:left .6s ease, top .6s ease, font-size .6s ease, opacity .4s;
+  transform:translate(-50%,-50%);
+}
+#cloud .w.new{animation:pop .6s ease}
+@keyframes pop{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}70%{transform:translate(-50%,-50%) scale(1.15)}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
+.empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;opacity:.6}
+
+/* 응답 목록 */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
+.modal .box{background:var(--cream);color:var(--ink);border-radius:16px;width:100%;max-width:640px;max-height:85vh;display:flex;flex-direction:column;border:3px solid var(--gold)}
+.modal header{display:flex;align-items:center;padding:18px 22px;border-bottom:1px solid var(--line)}
+.modal header h2{margin:0;font-size:21px;flex:1}
+.modal header button{border:0;background:none;font-size:26px;line-height:1;color:var(--sub)}
+.modal .tip{font-size:14px;color:var(--sub);padding:10px 22px 0}
+.modal ul{list-style:none;margin:0;padding:12px 22px 22px;overflow:auto}
+.modal li{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px dashed var(--line)}
+.modal li .t{flex:1;font-size:18px;word-break:break-all}
+.modal li .n{color:#c99a1c;font-weight:700;min-width:40px;text-align:right}
+.modal li button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;font-size:14px}
+.modal li.off .t{text-decoration:line-through;color:#aaa}
+
+/* ---------- 학생 화면 ---------- */
+#student{min-height:100%;display:flex;align-items:flex-start;justify-content:center;padding:28px 16px}
+#student .card{padding:26px 20px 22px}
+#student h1{font-size:28px;margin:10px 0 18px;line-height:1.35;word-break:keep-all;color:var(--ink)}
+#student h1 .hl{color:#b3261e;background:linear-gradient(transparent 60%, #ffe08a 60%)}
+#student input{
+  width:100%;font:inherit;font-size:20px;padding:15px 16px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);
+}
+#student input:focus{outline:none;border-color:var(--gold)}
+.meta{display:flex;justify-content:space-between;color:var(--sub);font-size:14px;margin:8px 2px 16px}
+.sent{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px}
+.sent span{background:#fdf0cc;color:#7a5a00;border-radius:999px;padding:7px 14px;font-weight:700}
+.msg{margin-top:14px;font-weight:700;min-height:1.4em}
+.msg.ok{color:#1a7a43}.msg.err{color:var(--red)}
+.btn-sub{margin-top:18px;width:100%;background:none;border:1.5px solid var(--line);color:var(--sub);border-radius:12px;padding:12px;font-weight:700}
+
+@media (max-width:700px){
+  .card{padding:24px 18px}
+  .card h1{font-size:32px}
+  .topbar{gap:6px;padding:8px 10px}
+  .tb{font-size:14px;padding:7px 10px}
+}
+</style>
+</head>
+<body>
+
+<!-- 설정 -->
+<section id="setup" class="hidden">
+  <div class="card">
+    <div class="brand">생각모아 <span>· 실시간 워드클라우드</span></div>
+    <h1>오늘의 질문</h1>
+    <label for="qs">질문을 한 줄에 하나씩 적어 주세요</label>
+    <textarea id="qs" spellcheck="false">올해 수업에서 가장 [기억에 남는 순간]은?
+[이 수업] 하면 떠오르는 단어는?
+내년 수업에서 [꼭 해 보고 싶은 것]은?</textarea>
+    <p class="hint">강조할 핵심 단어는 [대괄호]로 감싸 주세요. 화면에 금색으로 크게 보입니다.</p>
+    <button class="btn-main" id="startBtn">시작하기 (캐롤도 함께 켜집니다)</button>
+    <button class="resume hidden" id="resumeBtn">이전 수업 이어서 하기</button>
+    <p class="foot">발표 중에는 리모컨이나 키보드의 → ← 키로 [질문·QR] → [응답] → 다음 질문 순서로 넘어갑니다. 응답은 약 12시간 동안 보관됩니다.</p>
+  </div>
+</section>
+
+<!-- 발표 -->
+<section id="present" class="hidden">
+  <div class="topbar">
+    <span class="logo">생각모아</span>
+    <span class="count" id="qCounter">질문 1 / 3</span>
+    <button class="tb" id="tabQR">질문 · QR</button>
+    <button class="tb" id="tabCloud">응답 보기</button>
+    <button class="tb" id="prevBtn">◀ 이전 질문</button>
+    <button class="tb red" id="nextBtn">다음 질문 ▶</button>
+    <span class="spacer"></span>
+    <button class="tb" id="musicBtn">♪ 캐롤 끄기</button>
+    <button class="tb" id="listBtn">응답 목록</button>
+    <button class="tb" id="fsBtn">전체 화면</button>
+    <button class="tb" id="copyBtn">링크 복사</button>
+    <button class="tb" id="homeBtn">처음으로</button>
+  </div>
+  <div class="stage">
+    <h2 class="qtitle" id="qTitle"></h2>
+    <div class="qrwrap" id="qrView"><div class="qrbox"><div id="qr"></div></div></div>
+    <div id="cloud" class="hidden"></div>
+    <div class="anscount"><b id="ansNum">0</b>개 응답</div>
+    <div class="status" id="status">연결 중…</div>
+  </div>
+</section>
+
+<div class="modal hidden" id="listModal">
+  <div class="box">
+    <header><h2 id="listTitle">응답 목록</h2><button id="listClose" aria-label="닫기">×</button></header>
+    <div class="tip">부적절한 응답은 [숨기기]를 누르면 워드클라우드에서 빠집니다.</div>
+    <ul id="listUl"></ul>
+  </div>
+</div>
+
+<!-- 학생 -->
+<section id="student" class="hidden">
+  <div class="card">
+    <div class="brand" id="sQnum">생각모아</div>
+    <h1 id="sTitle"></h1>
+    <form id="sForm" autocomplete="off">
+      <input id="sInput" maxlength="20" placeholder="짧게 한 단어나 구절로 적어 주세요" enterkeyhint="send">
+      <div class="meta"><span id="sLeft">최대 3개까지 보낼 수 있어요</span><span id="sLen">0 / 20</span></div>
+      <button class="btn-main" id="sSend">보내기</button>
+    </form>
+    <div class="msg" id="sMsg"></div>
+    <div class="sent" id="sSent"></div>
+    <button class="btn-sub" id="sNext">선생님이 다음 질문으로 넘어갔나요? 확인하기</button>
+  </div>
+</section>
+
+<script>
+(() => {
+  const RELAY = "https://ntfy.sh/";   // 무료 공개 실시간 중계 서버 (약 12시간 보관)
+  const MAX_PER_Q = 3, MAX_LEN = 20;
+  const $ = id => document.getElementById(id);
+  const esc = s => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const fmtQ = s => esc(s).replace(/\[([^\]]+)\]/g, '<span class="hl">$1</span>');
+  const plain = s => s.replace(/[\[\]]/g, "");
+  const b64e = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  const b64d = s => decodeURIComponent(escape(atob(s.replace(/-/g,"+").replace(/_/g,"/"))));
+  const rid = n => { const a="abcdefghijkmnpqrstuvwxyz23456789"; let r=""; const v=crypto.getRandomValues(new Uint8Array(n)); for (const x of v) r+=a[x%a.length]; return r; };
+  const store = {
+    get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+    set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+  };
+  const post = obj => fetch(RELAY + state.room, { method:"POST", body: JSON.stringify(obj) });
+  const params = new URLSearchParams(location.search);
+
+  /* =================== 학생 =================== */
+  if (params.get("r")) { student(params.get("r"), +params.get("q") || 0); return; }
+
+  function student(room, q){
+    $("student").classList.remove("hidden");
+    let qtext = "";
+    try { qtext = b64d(location.hash.slice(1)); } catch {}
+    const key = `sgm-sent-${room}-${q}`;
+    let sent = store.get(key, []);
+    const uid = store.get("sgm-uid", null) || (() => { const u = rid(10); store.set("sgm-uid", u); return u; })();
+
+    $("sQnum").innerHTML = `생각모아 <span>· 질문 ${q+1}</span>`;
+    $("sTitle").innerHTML = qtext ? fmtQ(qtext) : "질문을 불러오지 못했어요. QR을 다시 찍어 주세요.";
+    const render = () => {
+      $("sSent").innerHTML = sent.map(t => `<span>${esc(t)}</span>`).join("");
+      const left = MAX_PER_Q - sent.length;
+      $("sLeft").textContent = left > 0 ? `앞으로 ${left}개 더 보낼 수 있어요` : "모두 보냈어요. 고마워요!";
+      $("sInput").disabled = $("sSend").disabled = left <= 0;
+    };
+    render();
+    $("sInput").addEventListener("input", e => $("sLen").textContent = `${e.target.value.length} / ${MAX_LEN}`);
+    $("sForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const v = $("sInput").value.trim().replace(/\s+/g," ").slice(0, MAX_LEN);
+      if (!v || sent.length >= MAX_PER_Q) return;
+      $("sSend").disabled = true; $("sMsg").textContent = "보내는 중…"; $("sMsg").className = "msg";
+      try {
+        const r = await fetch(RELAY + room, { method:"POST", body: JSON.stringify({ t:"a", q, v, u:uid }) });
+        if (!r.ok) throw new Error(r.status);
+        sent.push(v); store.set(key, sent);
+        $("sInput").value = ""; $("sLen").textContent = `0 / ${MAX_LEN}`;
+        $("sMsg").textContent = "화면에 올라갔어요!"; $("sMsg").className = "msg ok";
+      } catch (err) {
+        $("sMsg").textContent = "전송에 실패했어요. 잠시 뒤 다시 눌러 주세요."; $("sMsg").className = "msg err";
+      }
+      render();
+    });
+    $("sNext").addEventListener("click", async () => {
+      $("sMsg").className = "msg"; $("sMsg").textContent = "확인 중…";
+      try {
+        const txt = await (await fetch(RELAY + room + "/json?poll=1&since=all")).text();
+        let last = null;
+        txt.split("\n").forEach(line => { try { const m = JSON.parse(JSON.parse(line).message); if (m.t === "s") last = m; } catch {} });
+        if (last && last.q !== q) {
+          location.href = `?r=${room}&q=${last.q}#${b64e(last.qt)}`;
+        } else { $("sMsg").textContent = "아직 같은 질문이에요."; }
+      } catch { $("sMsg").textContent = "확인하지 못했어요. QR을 다시 찍어 주세요."; $("sMsg").className = "msg err"; }
+    });
+  }
+
+  /* =================== 교사 =================== */
+  const state = store.get("sgm-teacher", null) || {};
+  let answers = [];           // {q, v, u, id}
+  const seen = new Set();
+  let es = null, view = "qr";
+
+  if (state.room && state.questions?.length) $("resumeBtn").classList.remove("hidden");
+  if (state.questions?.length) $("qs").value = state.questions.join("\n");
+  $("setup").classList.remove("hidden");
+
+  const save = () => store.set("sgm-teacher", state);
+
+  $("startBtn").onclick = () => {
+    const qs = $("qs").value.split("\n").map(s => s.trim()).filter(Boolean);
+    if (!qs.length) { $("qs").focus(); return; }
+    Object.assign(state, { room: "sgm-" + rid(16), questions: qs, cur: 0, hidden: [] });
+    save(); answers = []; seen.clear();
+    music.start();
+    enterPresent();
+  };
+  $("resumeBtn").onclick = () => { music.start(); enterPresent(); };
+
+  function enterPresent(){
+    $("setup").classList.add("hidden");
+    $("present").classList.remove("hidden");
+    view = "qr";
+    connect();
+    show();
+  }
+
+  function connect(){
+    if (es) es.close();
+    setStatus("", "연결 중…");
+    es = new EventSource(RELAY + state.room + "/sse?since=all");
+    es.onopen = () => setStatus("ok", "실시간 연결됨");
+    es.onerror = () => setStatus("bad", "연결이 끊겨 다시 연결하는 중…");
+    es.onmessage = e => {
+      let d; try { d = JSON.parse(e.data); } catch { return; }
+      if (d.event !== "message" || seen.has(d.id)) return;
+      seen.add(d.id);
+      let m; try { m = JSON.parse(d.message); } catch { return; }
+      if (m.t !== "a" || typeof m.v !== "string") return;
+      answers.push({ q: +m.q, v: m.v.slice(0, MAX_LEN), u: m.u, id: d.id });
+      scheduleUpdate();
+    };
+  }
+  function setStatus(cls, text){ $("status").className = "status " + cls; $("status").textContent = text; }
+
+  let upd = 0;
+  function scheduleUpdate(){ if (!upd) upd = requestAnimationFrame(() => { upd = 0; updateCounts(); if (view === "cloud") drawCloud(); if (!$("listModal").classList.contains("hidden")) renderList(); }); }
+
+  const studentLink = () => {
+    const base = location.origin === "null" || location.protocol === "file:" ? location.href.split(/[?#]/)[0] : location.origin + location.pathname;
+    return `${base}?r=${state.room}&q=${state.cur}#${b64e(state.questions[state.cur])}`;
+  };
+
+  let qrObj = null, lastQR = "";
+  function show(){
+    const n = state.questions.length, q = state.questions[state.cur];
+    $("qCounter").textContent = `질문 ${state.cur+1} / ${n}`;
+    $("qTitle").innerHTML = `<span class="qn">질문${state.cur+1}.</span> ${fmtQ(q)}`;
+    $("qTitle").classList.toggle("small", view === "cloud");
+    $("tabQR").classList.toggle("on", view === "qr");
+    $("tabCloud").classList.toggle("on", view === "cloud");
+    $("prevBtn").disabled = state.cur === 0;
+    $("nextBtn").disabled = state.cur === n - 1;
+    $("qrView").classList.toggle("hidden", view !== "qr");
+    $("cloud").classList.toggle("hidden", view !== "cloud");
+    const link = studentLink();
+    if (link !== lastQR) {
+      lastQR = link;
+      $("qr").innerHTML = "";
+      qrObj = new QRCode($("qr"), { text: link, width: 600, height: 600, correctLevel: QRCode.CorrectLevel.M });
+      $("qr").removeAttribute("title");
+      post({ t:"s", q: state.cur, qt: q }).catch(() => {});
+    }
+    updateCounts();
+    if (view === "cloud") { cloudEls.clear(); $("cloud").innerHTML = ""; drawCloud(); }
+    save();
+  }
+  function curAnswers(){ return answers.filter(a => a.q === state.cur && !state.hidden.includes(a.id)); }
+  function updateCounts(){ $("ansNum").textContent = curAnswers().length; }
+
+  function step(dir){
+    const n = state.questions.length;
+    if (dir > 0) {
+      if (view === "qr") view = "cloud";
+      else if (state.cur < n - 1) { state.cur++; view = "qr"; }
+    } else {
+      if (view === "cloud") view = "qr";
+      else if (state.cur > 0) { state.cur--; view = "cloud"; }
+    }
+    show();
+  }
+  $("tabQR").onclick = () => { view = "qr"; show(); };
+  $("tabCloud").onclick = () => { view = "cloud"; show(); };
+  const goQ = d => { const c = state.cur + d; if (c < 0 || c >= state.questions.length) return; state.cur = c; view = "qr"; show(); };
+  $("nextBtn").onclick = () => goQ(1);
+  $("prevBtn").onclick = () => goQ(-1);
+  $("fsBtn").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
+  $("copyBtn").onclick = async () => {
+    try { await navigator.clipboard.writeText(studentLink()); $("copyBtn").textContent = "복사됨!"; }
+    catch { prompt("아래 링크를 복사하세요", studentLink()); }
+    setTimeout(() => $("copyBtn").textContent = "링크 복사", 1500);
+  };
+  $("homeBtn").onclick = () => {
+    if (es) { es.close(); es = null; }
+    music.stop();
+    $("present").classList.add("hidden");
+    $("setup").classList.remove("hidden");
+    $("resumeBtn").classList.remove("hidden");
+    lastQR = "";
+  };
+  $("musicBtn").onclick = () => music.playing ? music.stop() : music.start();
+  $("listBtn").onclick = () => { renderList(); $("listModal").classList.remove("hidden"); };
+  $("listClose").onclick = () => $("listModal").classList.add("hidden");
+  $("listModal").onclick = e => { if (e.target.id === "listModal") $("listModal").classList.add("hidden"); };
+
+  function renderList(){
+    const all = answers.filter(a => a.q === state.cur);
+    $("listTitle").textContent = `질문 ${state.cur+1} 응답 목록 (${all.length})`;
+    $("listUl").innerHTML = all.length ? all.slice().reverse().map(a => {
+      const off = state.hidden.includes(a.id);
+      return `<li class="${off ? "off" : ""}"><span class="t">${esc(a.v)}</span><button data-id="${a.id}">${off ? "다시 보이기" : "숨기기"}</button></li>`;
+    }).join("") : `<li><span class="t" style="color:#999">아직 응답이 없어요.</span></li>`;
+  }
+  $("listUl").onclick = e => {
+    const id = e.target.dataset?.id; if (!id) return;
+    const i = state.hidden.indexOf(id);
+    i >= 0 ? state.hidden.splice(i, 1) : state.hidden.push(id);
+    save(); renderList(); updateCounts(); if (view === "cloud") drawCloud();
+  };
+
+  document.addEventListener("keydown", e => {
+    if ($("present").classList.contains("hidden")) return;
+    if (e.key === "Escape") { $("listModal").classList.add("hidden"); return; }
+    if (["ArrowRight","PageDown"," ","Enter"].includes(e.key)) { e.preventDefault(); step(1); }
+    else if (["ArrowLeft","PageUp","Backspace"].includes(e.key)) { e.preventDefault(); step(-1); }
+    else if (e.key === "f" || e.key === "F") $("fsBtn").click();
+  });
+
+  /* ---------- 워드클라우드 ---------- */
+  const COLORS = ["#f6c945", "#ffffff", "#ff8a80", "#9be7a6", "#ffd98a", "#ffe9b0", "#f4a6a6"];
+  const cloudEls = new Map();
+  const norm = s => s.trim().toLowerCase().replace(/[.!?~,·…]+$/g, "").replace(/\s+/g, " ");
+  const meas = document.createElement("span");
+  meas.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;font-family:Jua,sans-serif;line-height:1;left:-9999px;top:0";
+  document.body.appendChild(meas);
+  document.fonts?.ready.then(() => view === "cloud" && drawCloud());
+  function hash(s){ let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
+
+  function drawCloud(){
+    const box = $("cloud"), W = box.clientWidth, H = box.clientHeight;
+    if (!W || !H) return;
+    const groups = new Map();
+    for (const a of curAnswers()) {
+      const k = norm(a.v); if (!k) continue;
+      const g = groups.get(k) || { text: a.v.trim(), n: 0 }; g.n++; groups.set(k, g);
+    }
+    const words = [...groups.entries()].sort((a, b) => b[1].n - a[1].n || a[0].localeCompare(b[0]));
+    box.querySelector(".empty")?.remove();
+    if (!words.length) { cloudEls.forEach(el => el.remove()); cloudEls.clear(); box.insertAdjacentHTML("beforeend", `<div class="empty">학생들의 응답을 기다리고 있어요…</div>`); return; }
+
+    const maxN = words[0][1].n;
+    let maxF = Math.min(H * 0.34, W / 7, 170), minF = Math.max(20, maxF * 0.22);
+    let placed;
+    for (let tries = 0; tries < 8; tries++) {
+      placed = []; let ok = true;
+      for (const [k, g] of words) {
+        const f = minF + (maxF - minF) * Math.sqrt((g.n - 1) / Math.max(1, maxN - 1) || (maxN === 1 ? 0.45 : 0));
+        meas.style.fontSize = f + "px"; meas.textContent = g.text;
+        const w = meas.offsetWidth + f * 0.3, h = meas.offsetHeight + f * 0.12;
+        const pos = spiral(w, h, W, H, placed, hash(k));
+        if (!pos) { ok = false; break; }
+        placed.push({ k, g, f, x: pos.x, y: pos.y, w, h });
+      }
+      if (ok) break;
+      maxF *= 0.85; minF = Math.max(14, minF * 0.9);
+    }
+    const keep = new Set();
+    for (const p of placed) {
+      keep.add(p.k);
+      let el = cloudEls.get(p.k);
+      if (!el) {
+        el = document.createElement("div"); el.className = "w new";
+        el.style.color = COLORS[hash(p.k) % COLORS.length];
+        box.appendChild(el); cloudEls.set(p.k, el);
+        setTimeout(() => el.classList.remove("new"), 700);
+      }
+      el.textContent = p.g.text;
+      el.title = `${p.g.n}명`;
+      el.style.fontSize = p.f + "px";
+      el.style.left = p.x + "px"; el.style.top = p.y + "px";
+    }
+    for (const [k, el] of cloudEls) if (!keep.has(k)) { el.remove(); cloudEls.delete(k); }
+  }
+  function spiral(w, h, W, H, placed, seed){
+    const cx = W / 2, cy = H / 2, start = (seed % 628) / 100;
+    for (let i = 0; i < 2400; i++) {
+      const t = i * 0.12, r = 4 * t;
+      const x = cx + r * Math.cos(t + start) * (W / H > 1 ? 1.6 : 1), y = cy + r * Math.sin(t + start) * 0.8;
+      if (x - w/2 < 0 || x + w/2 > W || y - h/2 < 0 || y + h/2 > H) { if (r > Math.max(W, H)) return null; continue; }
+      if (placed.every(p => Math.abs(p.x - x) * 2 >= p.w + w || Math.abs(p.y - y) * 2 >= p.h + h)) return { x, y };
+    }
+    return null;
+  }
+  let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => view === "cloud" && drawCloud(), 150); });
+
+  /* ---------- 캐롤 (징글벨, 웹오디오로 직접 연주) ---------- */
+  const music = (() => {
+    const N = { C5:523.25, D5:587.33, E5:659.25, F5:698.46, G5:783.99, C4:261.63, F3:174.61, G3:196.0, C3:130.81 };
+    const A = [["E5",1],["E5",1],["E5",2],["E5",1],["E5",1],["E5",2],["E5",1],["G5",1],["C5",1.5],["D5",.5],["E5",4]];
+    const tune = [...A,
+      ["F5",1],["F5",1],["F5",1.5],["F5",.5],["F5",1],["E5",1],["E5",1],["E5",.5],["E5",.5],["E5",1],["D5",1],["D5",1],["E5",1],["D5",2],["G5",2],
+      ...A,
+      ["F5",1],["F5",1],["F5",1],["F5",1],["F5",1],["E5",1],["E5",1],["E5",.5],["E5",.5],["G5",1],["G5",1],["F5",1],["D5",1],["C5",4]];
+    const bass = ["C3","C3","C3","C3","F3","C3","G3","G3","C3","C3","C3","C3","F3","C3","G3","C3"];
+    const BEAT = 60 / 150;
+    let ctx, gain, timer, i = 0, t0 = 0, bar = 0, nextBar = 0;
+    const obj = { playing: false };
+    function bell(freq, at, dur, vol, type = "sine"){
+      const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type; o.frequency.value = freq; o2.type = "sine"; o2.frequency.value = freq * 2.01;
+      const g2 = ctx.createGain(); g2.gain.value = 0.25;
+      o.connect(g); o2.connect(g2); g2.connect(g); g.connect(gain);
+      g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + Math.max(0.35, dur * 1.1));
+      o.start(at); o2.start(at); o.stop(at + dur * 1.2 + 0.4); o2.stop(at + dur * 1.2 + 0.4);
+    }
+    function tick(){
+      while (t0 < ctx.currentTime + 0.3) {
+        const [n, d] = tune[i];
+        bell(N[n], t0, d * BEAT, 0.5);
+        if (t0 >= nextBar - 0.001) { bell(N[bass[bar % bass.length]], t0, 4 * BEAT, 0.35, "triangle"); bar++; nextBar += 4 * BEAT; }
+        t0 += d * BEAT; i = (i + 1) % tune.length;
+      }
+    }
+    obj.start = () => {
+      try {
+        ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+        ctx.resume();
+        gain = ctx.createGain(); gain.gain.value = 0.12; gain.connect(ctx.destination);
+        i = 0; bar = 0; t0 = nextBar = ctx.currentTime + 0.1;
+        clearInterval(timer); timer = setInterval(tick, 100);
+        obj.playing = true; $("musicBtn").textContent = "♪ 캐롤 끄기";
+      } catch {}
+    };
+    obj.stop = () => {
+      clearInterval(timer);
+      if (gain) { try { gain.gain.setTargetAtTime(0, ctx.currentTime, 0.05); } catch {} }
+      obj.playing = false; $("musicBtn").textContent = "♪ 캐롤 켜기";
+    };
+    return obj;
+  })();
+})();
+</script>
+</body>
+</html>
